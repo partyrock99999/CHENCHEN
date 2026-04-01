@@ -40,39 +40,57 @@ export const fetchSunTimesFromCWA = async (dateTimeStr, countyName) => {
   try {
     const arrestDate = new Date(dateTimeStr);
     const todayStr = arrestDate.toISOString().split('T')[0];
-    
+
     // 計算明天日期字串 (用於抓取隔日日出)
     const tomorrow = new Date(arrestDate);
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tomorrowStr = tomorrow.toISOString().split('T')[0];
 
-    // 氣象署 API：日出日沒時刻資料集
+    // 氣象署 API：日出日沒時刻資料集 (A-B0062-001)
+    // 正確參數名稱為 CountyName（非 locationName）
     const encodedCounty = encodeURIComponent(countyName);
-    const url = `https://opendata.cwa.gov.tw/api/v1/rest/datastore/A-B0062-001?Authorization=${CWA_API_KEY}&format=JSON&locationName=${encodedCounty}&timeFrom=${todayStr}&timeTo=${tomorrowStr}`;
+    const url = `https://opendata.cwa.gov.tw/api/v1/rest/datastore/A-B0062-001?Authorization=${CWA_API_KEY}&format=JSON&CountyName=${encodedCounty}&timeFrom=${todayStr}&timeTo=${tomorrowStr}`;
 
     const response = await fetch(url);
     const result = await response.json();
 
     if (result.success === "true") {
-      const location = result.records.location[0];
-      
-      // 擷取當天日沒與隔天日出
-      const todayRecord = location.time.find(t => t.dataTime === todayStr);
-      const tomorrowRecord = location.time.find(t => t.dataTime === tomorrowStr);
+      // 相容不同版本的回傳結構
+      const locationArr =
+        result.records?.location ||
+        result.records?.locations?.location ||
+        [];
+
+      if (locationArr.length === 0) return null;
+      const location = locationArr[0];
+
+      // 找當天與隔天的記錄（相容 dataTime 或 Date 欄位）
+      const getDate = (r) => r.Date || r.dataTime || '';
+      const todayRecord    = location.time?.find(t => getDate(t) === todayStr);
+      const tomorrowRecord = location.time?.find(t => getDate(t) === tomorrowStr);
 
       if (todayRecord && tomorrowRecord) {
-        const sunsetHM = todayRecord.parameter.find(p => p.parameterName === "日沒時刻")?.parameterValue;
-        const sunriseHM = tomorrowRecord.parameter.find(p => p.parameterName === "日出時刻")?.parameterValue;
+        // 相容英文欄位名 (SunSetTime/SunRiseTime) 與中文欄位名 (日沒時刻/日出時刻)
+        const getParam = (record, enName, zhName) => {
+          if (record[enName]) return record[enName];
+          return record.parameter?.find(
+            p => p.parameterName === enName || p.parameterName === zhName
+          )?.parameterValue;
+        };
 
-        // 轉換為系統可識別日期格式
-        const sunsetFull = new Date(`${todayStr}T${sunsetHM}:00`);
+        const sunsetHM  = getParam(todayRecord,    'SunSetTime',  '日沒時刻');
+        const sunriseHM = getParam(tomorrowRecord, 'SunRiseTime', '日出時刻');
+
+        if (!sunsetHM || !sunriseHM) return null;
+
+        const sunsetFull  = new Date(`${todayStr}T${sunsetHM}:00`);
         const sunriseFull = new Date(`${tomorrowStr}T${sunriseHM}:00`);
 
         return {
-          sunset: sunsetHM,   // "17:46"
-          sunrise: sunriseHM, // "06:31"
-          sunsetTime: formatInputDateTime(sunsetFull),
-          sunriseTime: formatInputDateTime(sunriseFull),
+          sunset:        sunsetHM,
+          sunrise:       sunriseHM,
+          sunsetTime:    formatInputDateTime(sunsetFull),
+          sunriseTime:   formatInputDateTime(sunriseFull),
           sunriseDisplay: formatROCDateTime(formatInputDateTime(sunriseFull))
         };
       }
