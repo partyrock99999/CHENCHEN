@@ -29,7 +29,7 @@ const App = () => {
   useEffect(() => {
     let isMounted = true;
     const loadSunData = async () => {
-      if (!arrestDateTime || !caseInfo.policeAgency) return;
+      if (!arrestDateTime || !caseInfo.policeAgency || !caseInfo.policeSubAgency || !caseInfo.unitAddress) return;
       setIsFetching(true);
       setIsOffline(false);
       const countyName = caseInfo.policeAgency.substring(0, 3);
@@ -58,7 +58,7 @@ const App = () => {
     };
     loadSunData();
     return () => { isMounted = false; };
-  }, [arrestDateTime, caseInfo.policeAgency]);
+  }, [arrestDateTime, caseInfo.policeAgency, caseInfo.policeSubAgency, caseInfo.unitAddress]);
 
   const handleManualSunTimeChange = (type, timeValue) => {
     if (!timeValue) return;
@@ -151,7 +151,7 @@ const App = () => {
           </div>
         )}
 
-        <CaseInfo caseInfo={caseInfo} updateField={updateField} onAgencyChange={handleAgencyChange} onSubAgencyChange={handleSubAgencyChange} arrestDateTime={arrestDateTime} setArrestDateTime={setArrestDateTime} arrestLocation={arrestLocation} setArrestLocation={setArrestLocation} sunTimes={sunTimes} />
+        <CaseInfo caseInfo={caseInfo} updateField={updateField} onAgencyChange={handleAgencyChange} onSubAgencyChange={handleSubAgencyChange} arrestDateTime={arrestDateTime} setArrestDateTime={setArrestDateTime} arrestLocation={arrestLocation} setArrestLocation={setArrestLocation} sunTimes={sunTimes} isOffline={isOffline} />
         <ObstacleList obstacles={obstacles} onAdd={addObstacle} onRemove={removeObstacle} onUpdate={updateObstacle} sunTimes={sunTimes} />
         <Summary arrestDateTime={arrestDateTime} totalObstacleTime={totalObstacleTime} deadlineInfo={deadlineInfo} isWanted={caseInfo.isWanted} caseInfo={caseInfo} obstacles={obstacles} arrestLocation={arrestLocation} />
       </div>

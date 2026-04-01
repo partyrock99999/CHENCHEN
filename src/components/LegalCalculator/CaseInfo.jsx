@@ -12,7 +12,8 @@ const CaseInfo = ({
   setArrestDateTime,
   arrestLocation,
   setArrestLocation,
-  sunTimes
+  sunTimes,
+  isOffline
 }) => {
   const selectedAgency = caseInfo.policeAgency ? POLICE_AGENCIES[caseInfo.policeAgency] : null;
 
@@ -126,9 +127,11 @@ const CaseInfo = ({
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-700 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
                 />
                 {sunTimes?.sunrise && (
-                  <p className="text-xs text-blue-600 mt-1 flex items-center gap-1">
+                  <p className={"text-xs mt-1 flex items-center gap-1 " + (isOffline ? "text-amber-600" : "text-blue-600")}>
                     <Sun className="w-3 h-3" />
-                    已根據此地區經緯度校正日出日落時間
+                    {isOffline
+                      ? "無法查詢/依經緯度由NOAA演算法計算日出日落時間。"
+                      : "已取得中央氣象署日出日落時間。"}
                   </p>
                 )}
               </div>
