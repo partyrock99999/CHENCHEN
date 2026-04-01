@@ -49,7 +49,10 @@ export const fetchSunTimesFromCWA = async (dateTimeStr, countyName) => {
     // 氣象署 API：日出日沒時刻資料集 (A-B0062-001)
     // 正確參數名稱為 CountyName（非 locationName）
     const encodedCounty = encodeURIComponent(countyName);
-    const url = `https://opendata.cwa.gov.tw/api/v1/rest/datastore/A-B0062-001?Authorization=${CWA_API_KEY}&format=JSON&CountyName=${encodedCounty}&timeFrom=${todayStr}&timeTo=${tomorrowStr}`;
+    const dayAfterTomorrow = new Date(tomorrow);
+    dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
+    const dayAfterTomorrowStr = dayAfterTomorrow.toISOString().split('T')[0];
+    const url = `https://opendata.cwa.gov.tw/api/v1/rest/datastore/A-B0062-001?Authorization=${CWA_API_KEY}&format=JSON&CountyName=${encodedCounty}&timeFrom=${todayStr}&timeTo=${dayAfterTomorrowStr}`;
 
     const response = await fetch(url);
     const result = await response.json();
